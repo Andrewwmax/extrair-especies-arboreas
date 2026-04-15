@@ -1,0 +1,28 @@
+[project]
+name = "extrair-especies-arboreas"
+version = "0.1.0"
+description = "Extrair Espécies Arbóreas"
+environment = "venv"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.3.2",
+    "geopandas>=1.1.3",
+    "opencv-python-headless>=4.13.0.92",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.13.1",
+    "python-dotenv>=1.2.2",
+    "rasterio>=1.5.0",
+    "shapely>=2.1.2",
+]
+
+[dependency-groups]
+dev = [
+    "black>=26.3.1",
+    "flake8>=7.3.0",
+    "isort>=8.0.1",
+    "mypy>=1.20.0",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.3.0",
+    "pytest-cov>=7.1.0",
+]
