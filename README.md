@@ -39,13 +39,11 @@ cp .env.example .env
 
 ## 🚀 Executando o Extrator
 
-## 🚀 Executando o Extrator
-
 ### 🛠️ Pré-processamento e Preparação das Imagens
 
 Antes de disparar o pipeline principal de georreferenciamento e detecção de ocorrências, os volumes dos livros devem ser preparados para que cada mapa esteja em alta resolução (PNG 1200 DPI) e nomeado de acordo com a sua respectiva espécie botânica.
 
-A estrutura de scripts utilitários em [`src/scripts`](file:///mnt/01969D9544CEF769/GDRIVE/UFES/GIT/extrair-especies-arboreas/src/scripts) segue a seguinte sequência:
+A estrutura de scripts utilitários em [`src/scripts`](file://src/scripts) segue a seguinte sequência:
 
 ```
 Livro Completo (.pdf)
@@ -96,7 +94,8 @@ gs -dSAFER -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -sOutputFile=EAB_vol_5red_pagina_
 Nem todas as páginas dos livros contêm mapas biogeográficos. Separe os arquivos `.pdf` das páginas que contêm mapas dentro de uma subpasta dedicada de cada volume (por exemplo, `vol_X/Mapas/`).
 
 > [!TIP]
-> Caso queira inspecionar o conteúdo textual das páginas em lote para localizar seções de mapas ou legendas antes da seleção manual, você pode utilizar o utilitário auxiliar [`extract_pdf_pages_to_text.py`](file:///mnt/01969D9544CEF769/GDRIVE/UFES/GIT/extrair-especies-arboreas/src/scripts/extract_pdf_pages_to_text.py):
+> Caso queira inspecionar o conteúdo textual das páginas em lote para localizar seções de mapas ou legendas antes da seleção manual, você pode utilizar o utilitário auxiliar [`extract_pdf_pages_to_text.py`](file://src/scripts/extract_pdf_pages_to_text.py):
+>
 > ```bash
 > uv run python src/scripts/extract_pdf_pages_to_text.py "Especies-Arboreas-Brasileiras-vol-1-Livro.pdf" -i 1 -f 100
 > ```
@@ -105,7 +104,7 @@ Nem todas as páginas dos livros contêm mapas biogeográficos. Separe os arquiv
 
 #### Passo 3: Converter os PDFs dos mapas para PNG a 1200 DPI
 
-Execute o script [`src/scripts/converter_pdfs.py`](file:///mnt/01969D9544CEF769/GDRIVE/UFES/GIT/extrair-especies-arboreas/src/scripts/converter_pdfs.py) apontando para a pasta onde estão os PDFs selecionados. Ele invocará o Ghostscript gerando imagens PNG em 24-bit (`png16m`) com suavização de texto/gráficos a 1200 DPI:
+Execute o script [`src/scripts/converter_pdfs.py`](file://src/scripts/converter_pdfs.py) apontando para a pasta onde estão os PDFs selecionados. Ele invocará o Ghostscript gerando imagens PNG em 24-bit (`png16m`) com suavização de texto/gráficos a 1200 DPI:
 
 ```bash
 uv run python src/scripts/converter_pdfs.py \
@@ -120,7 +119,7 @@ Os arquivos de imagem serão gerados no padrão `<nome_base_pdf>_pag_%03d.png`.
 
 #### Passo 4: Renomear pares (PDF e PNG) pelo nome do espécime
 
-Para que as saídas do SIG (GeoPackage e GeoJSON) contenham a espécie botânica correta associada às geometrias, execute [`src/scripts/rename_by_especimen_pair_pdf_png.py`](file:///mnt/01969D9544CEF769/GDRIVE/UFES/GIT/extrair-especies-arboreas/src/scripts/rename_by_especimen_pair_pdf_png.py).
+Para que as saídas do SIG (GeoPackage e GeoJSON) contenham a espécie botânica correta associada às geometrias, execute [`src/scripts/rename_by_especimen_pair_pdf_png.py`](file://src/scripts/rename_by_especimen_pair_pdf_png.py).
 
 O script extrai o texto de cada PDF de mapa, identifica o padrão oficial (`"Mapa X. Locais identificados... de <espécie>"`) e renomeia automaticamente tanto o PDF quanto a sua imagem PNG correspondente:
 
@@ -135,6 +134,7 @@ uv run python src/scripts/rename_by_especimen_pair_pdf_png.py \
 ```
 
 Exemplo de renomeação:
+
 - `EAB_vol_1red_pagina_133.pdf` $\rightarrow$ `carvalho-do-cerrado (Roupala Montana).pdf`
 - `EAB_vol_1red_pagina_133_pag_001.png` $\rightarrow$ `carvalho-do-cerrado (Roupala Montana).png`
 
@@ -142,7 +142,7 @@ Exemplo de renomeação:
 
 #### Passo 5: Execução do Pipeline Central Batch
 
-Com as imagens em alta resolução preparadas e devidamente renomeadas, execute o pipeline indicando o diretório de imagens. 
+Com as imagens em alta resolução preparadas e devidamente renomeadas, execute o pipeline indicando o diretório de imagens.
 
 > [!IMPORTANT]
 > Certifique-se de que o caminho ou nome da pasta contenha o identificador do volume (`vol_1`, `vol_2`, `vol_3`, `vol_4` ou `vol_5`) para que o sistema carregue automaticamente os Ground Control Points (GCPs) adequados em `bases/gcps/` e consolide os metadados taxonômicos:
@@ -250,4 +250,4 @@ Os mapas processados por este pipeline são oriundos das seguintes obras botâni
 
 ## 📄 Licença
 
-Este projeto é disponibilizado como software de código aberto sob os termos da licença [GNU General Public License v3.0 (GPLv3)](file:///mnt/01969D9544CEF769/GDRIVE/UFES/GIT/extrair-especies-arboreas/LICENSE). Consulte o arquivo `LICENSE` para mais detalhes.
+Este projeto é disponibilizado como software de código aberto sob os termos da licença [GNU General Public License v3.0 (GPLv3)](file://LICENSE). Consulte o arquivo `LICENSE` para mais detalhes.
