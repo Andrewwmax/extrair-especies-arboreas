@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "ExportedArtifactsOutput": {
+      "additionalProperties": false,
+      "description": "Caminhos para os arquivos espaciais vetoriais gerados no disco.",
+      "properties": {
+        "gpkg_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Caminho do arquivo GeoPackage (.gpkg).",
+          "title": "Gpkg Path"
+        },
+        "geojson_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Caminho do arquivo GeoJSON (.geojson).",
+          "title": "Geojson Path"
+        }
+      },
+      "title": "ExportedArtifactsOutput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Schema do resultado de processamento de um mapa/página pelo pipeline.",
+  "properties": {
+    "job_id": {
+      "description": "Identificador único (UUID) do job executado.",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "status": {
+      "description": "Status de conclusão ('EXPORTED', 'FAILED', etc.).",
+      "title": "Status",
+      "type": "string"
+    },
+    "species_nomenclature": {
+      "description": "Nomenclatura sanitizada associada ao espécime (letras minúsculas e underscore).",
+      "examples": [
+        "carvalho_do_cerrado_roupala_montana",
+        "ipe_roxo"
+      ],
+      "title": "Species Nomenclature",
+      "type": "string"
+    },
+    "confidence_accuracy": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Grau de confiança/acurácia posicional do georreferenciamento.",
+      "title": "Confidence Accuracy"
+    },
+    "crs_projection": {
+      "default": "EPSG:4326",
+      "description": "Projeção cartográfica adotada.",
+      "title": "Crs Projection",
+      "type": "string"
+    },
+    "exported_files": {
+      "$ref": "#/$defs/ExportedArtifactsOutput",
+      "description": "Arquivos vetoriais gerados para esta espécie."
+    },
+    "occurrences_count": {
+      "default": 0,
+      "description": "Quantidade de pontos de ocorrência extraídos da página.",
+      "minimum": 0,
+      "title": "Occurrences Count",
+      "type": "integer"
+    },
+    "errors": {
+      "description": "Lista de mensagens de erro caso a execução tenha falhado.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "job_id",
+    "status",
+    "species_nomenclature"
+  ],
+  "title": "JobExecutionOutput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

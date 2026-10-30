@@ -11,6 +11,7 @@ from src.services.occurrence_extraction_service import OccurrenceExtractionServi
 from src.services.export_gis_service import ExportGisService
 from src.services.volume_consolidation_service import VolumeConsolidationService
 from src.domain.orchestrator import BatchOrchestrator
+from src.core.volume_detector import resolve_volume_key
 
 # Setup Logger customizado
 logger = LoggerManager(
@@ -31,16 +32,18 @@ DEFAULT_CRS = os.environ.get("DEFAULT_EXPORT_PROJECTION", "EPSG:4326")
 @click.option('--dir', required=True, type=click.Path(exists=True, file_okay=False, dir_okay=True), help="Caminho para o diretorio de imagens extraidas.")
 @click.option('--radius', type=float, default=DEFAULT_RADIUS, help="Raio do Buffer de area da folha. Default via ENV.")
 @click.option('--crs', type=str, default=DEFAULT_CRS, help="Sistema de projeção usado como base cartografica nativa do batch.")
-def cli(dir, radius, crs):
+@click.option('--volume', type=str, default=None, help="Volume botânico forçado (ex: vol_3, vol_5). Padrão: detectado automaticamente pelo diretório.")
+def cli(dir, radius, crs, volume):
     """
     Flora Extraction Batch Pipeline V1
     Extrator de mapas fotograficos para atributos vetorizados GIS (.gpkg, .geojson).
     """
-    logger.info(f"Iniciando processamento na raiz {dir} com Raio={radius} e CRS={crs}")
+    detected_volume = resolve_volume_key(volume, dir)
+    logger.info(f"Iniciando processamento na raiz {dir} com Volume={detected_volume}, Raio={radius} e CRS={crs}")
     
     ingestion = IngestionService()
     map_extractor = MapExtractorService()
-    georef = GeoreferencingService(default_crs=crs)
+    georef = GeoreferencingService(default_crs=crs, default_volume=detected_volume)
     occurrence = OccurrenceExtractionService(buffer_radius=radius)
     
     # Exporta para uma pasta chamada 'processed' dentro do diretório de origem
@@ -57,8 +60,8 @@ def cli(dir, radius, crs):
     
     orch.run(directory_path=dir)
     
-    logger.info("Etapa primaria terminada. Convocando servico de consolidação de metadados botânicos...")
-    consolidation_service = VolumeConsolidationService(output_dir=processed_dir)
+    logger.info(f"Etapa primaria terminada. Convocando servico de consolidação de metadados para {detected_volume}...")
+    consolidation_service = VolumeConsolidationService(output_dir=processed_dir, volume_hint=detected_volume)
     consolidation_service.process()
     
     logger.info("Batch CLI Finalizada totalmente.")

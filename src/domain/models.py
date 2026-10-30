@@ -1,7 +1,10 @@
 from enum import Enum
+from pathlib import Path
 from typing import Any, List, Optional, Tuple
 from uuid import UUID, uuid4
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from src.schemas.sanitizer import sanitize_nomenclature
 
 class JobStatus(str, Enum):
     PENDING = "PENDING"
@@ -16,6 +19,23 @@ class PageImage(BaseModel):
     filepath: str
     filename: str
     image_matrix: Any
+    species_nomenclature: Optional[str] = None
+
+    @field_validator("species_nomenclature", mode="before")
+    @classmethod
+    def validate_nomenclature(cls, v: Any) -> Optional[str]:
+        if v is None:
+            return None
+        sanitized = sanitize_nomenclature(str(v))
+        return sanitized if sanitized else None
+
+    @property
+    def sanitized_nomenclature(self) -> str:
+        if self.species_nomenclature:
+            return self.species_nomenclature
+        stem = Path(self.filename).stem
+        sanitized = sanitize_nomenclature(stem)
+        return sanitized if sanitized else "specimen"
 
 class MapRegion(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -44,3 +64,8 @@ class ImageJob(BaseModel):
     georef_extent: Optional[GeoreferencedRasterExtent] = None
     occurrences: Optional[List[OccurrenceFeature]] = None
     errors: List[str] = Field(default_factory=list)
+
+    @property
+    def nomenclature(self) -> str:
+        return self.page.sanitized_nomenclature
+

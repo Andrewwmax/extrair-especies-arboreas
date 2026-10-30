@@ -1,0 +1,155 @@
+{
+  "description": "Schema de uma ocorrência botânica individual exportada para camadas GIS.\nContém a localização geográfica e o esquema de metadados florestais.",
+  "properties": {
+    "id": {
+      "description": "Identificador único ordinal da ocorrência no mapa.",
+      "title": "Id",
+      "type": "integer"
+    },
+    "latitude": {
+      "description": "Latitude geográfica.",
+      "title": "Latitude",
+      "type": "number"
+    },
+    "longitude": {
+      "description": "Longitude geográfica.",
+      "title": "Longitude",
+      "type": "number"
+    },
+    "species_database_source": {
+      "description": "Nomenclatura botânica sanitizada da espécie rastreada (letras e underscore).",
+      "examples": [
+        "carvalho_do_cerrado_roupala_montana",
+        "ipe_roxo"
+      ],
+      "title": "Species Database Source",
+      "type": "string"
+    },
+    "porte_e_altura": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Porte e altura média do espécime.",
+      "title": "Porte E Altura"
+    },
+    "formato_da_copa": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Morfologia e formato da copa.",
+      "title": "Formato Da Copa"
+    },
+    "sistema_radicular": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Tipo e comportamento do sistema radicular.",
+      "title": "Sistema Radicular"
+    },
+    "permanencia_das_folhas": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Fenologia foliar (ex: caducifólia, perene).",
+      "title": "Permanencia Das Folhas"
+    },
+    "ritmo_de_desenvolvimento": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Velocidade e ritmo de crescimento.",
+      "title": "Ritmo De Desenvolvimento"
+    },
+    "contem_bifurcacao_altura": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Altura de bifurcação do fuste.",
+      "title": "Contem Bifurcacao Altura"
+    },
+    "floracao_periodo_e_cor": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Época e coloração de floração.",
+      "title": "Floracao Periodo E Cor"
+    },
+    "frutificacao_tamanho": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Dimensões e características da frutificação.",
+      "title": "Frutificacao Tamanho"
+    },
+    "toxicidade_periculosidade": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Toxicidade ou princípios de risco.",
+      "title": "Toxicidade Periculosidade"
+    }
+  },
+  "required": [
+    "id",
+    "latitude",
+    "longitude",
+    "species_database_source"
+  ],
+  "title": "OccurrenceRecordOutput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

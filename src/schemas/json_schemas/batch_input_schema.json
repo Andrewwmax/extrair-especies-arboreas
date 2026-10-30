@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "description": "Schema de validação de entrada para inicialização de processamento em lote (Batch).\nUtilizado por sistemas externos para disparar pipelines orquestrados.",
+  "properties": {
+    "directory_path": {
+      "description": "Caminho do diretório contendo as páginas de mapas a serem processadas.",
+      "title": "Directory Path",
+      "type": "string"
+    },
+    "buffer_radius_km": {
+      "default": 0.1,
+      "description": "Raio em quilômetros para a área de influência (buffer) das ocorrências.",
+      "exclusiveMinimum": 0.0,
+      "title": "Buffer Radius Km",
+      "type": "number"
+    },
+    "crs_projection": {
+      "default": "EPSG:4326",
+      "description": "Sistema de Referência de Coordenadas (CRS) cartográfico (ex: 'EPSG:4326').",
+      "pattern": "^EPSG:\\d+$",
+      "title": "Crs Projection",
+      "type": "string"
+    },
+    "species_nomenclature_override": {
+      "anyOf": [
+        {
+          "description": "Nomenclatura sanitizada contendo exclusivamente letras minúsculas (a-z) e underscores (_).",
+          "examples": [
+            "carvalho_do_cerrado_roupala_montana",
+            "ipe_roxo"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Sobrescrita explícita de nomenclatura botânica para todos os itens do lote.",
+      "title": "Species Nomenclature Override"
+    }
+  },
+  "required": [
+    "directory_path"
+  ],
+  "title": "BatchExecutionInput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

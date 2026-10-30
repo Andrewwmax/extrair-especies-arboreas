@@ -14,18 +14,19 @@ load_dotenv()
 DEFAULT_CRS = os.environ.get("DEFAULT_EXPORT_PROJECTION", "EPSG:4326")
 
 from src.domain.models import ImageJob, JobStatus, GeoreferencedRasterExtent
+from src.core.volume_detector import resolve_volume_key
 
 class GeoreferencingService:
-    def __init__(self, default_crs: str = DEFAULT_CRS):
+    def __init__(self, default_crs: str = DEFAULT_CRS, default_volume: Optional[str] = None):
         self.default_crs = default_crs
+        self.default_volume = default_volume
         
     def process(self, job: ImageJob) -> ImageJob:
         if job.status != JobStatus.MAP_EXTRACTED:
             return job
             
         try:
-            filename_lower = job.page.filename.lower()
-            vol_key = self._get_vol_key(filename_lower)
+            vol_key = self._get_vol_key(job.page.filepath, job.page.filename)
             gcps = self._load_gcps(vol_key)
             
             if gcps:
@@ -49,7 +50,7 @@ class GeoreferencingService:
             else:
                 matrix, conf = self._calculate_matrix_based_on_image(
                     job.map_region.image_matrix_cropped, 
-                    job.page.filename
+                    job.page.filepath or job.page.filename
                 )
             
             job.georef_extent = GeoreferencedRasterExtent(
@@ -64,10 +65,8 @@ class GeoreferencingService:
             
         return job
 
-    def _get_vol_key(self, filename_lower: str) -> str:
-        for k in ["vol_2", "vol_3", "vol_4", "vol_5"]:
-            if k in filename_lower: return k
-        return "vol_1"
+    def _get_vol_key(self, *candidates: Any) -> str:
+        return resolve_volume_key(*candidates, self.default_volume)
 
     def _get_bounds_for_vol(self, vol_key: str) -> Tuple[float, float, float, float]:
         # bounds_by_vol = {

@@ -12,6 +12,108 @@ O sistema opera um loop industrial por cada imagem em uma pasta, disparando sequ
 4. **Descoberta de Nós de Ocorrências**: Usa Transformações de Distância (Watershed-like via `cv2.distanceTransform`) e identificador de Picos Morfológicos Esféricos para separar "cachos" sobrepostos de manchas aglomeradas na imagem e identificar cirurgicamente as coordenadas cartesianas de cada ocorrência.
 5. **GIS Exporter**: Embute geometria, metadados de raios circulares (`buffer=100km`) em instâncias Geopandas e materializa em formato `.gpkg`.
 
+---
+
+## 🔄 Fluxo de Processamento Ponta a Ponta (Input ao Output)
+
+O diagrama abaixo ilustra o ciclo de vida completo de processamento de uma imagem pelo pipeline, desde a ingestão da imagem bruta e validação de schema, passando pela sanitização estrita de nomenclatura botânica (aceitando exclusivamente letras minúsculas e `_`), até a geração dos arquivos vetoriais GIS individuais e consolidados por volume.
+
+### Diagrama Arquitetural: Exemplo com a Espécie *Carvalho-do-Cerrado*
+
+```mermaid
+flowchart TD
+    classDef inputStyle fill:#e1f5fe,stroke:#0288d1,stroke-width:2px,color:#01579b;
+    classDef sanitizeStyle fill:#fff3e0,stroke:#f57c00,stroke-width:2px,color:#e65100;
+    classDef coreStyle fill:#ede7f6,stroke:#512da8,stroke-width:2px,color:#311b92;
+    classDef outputStyle fill:#e8f5e9,stroke:#388e3c,stroke-width:2px,color:#1b5e20;
+    classDef consolidatedStyle fill:#fce4ec,stroke:#c2185b,stroke-width:2px,color:#880e4f;
+
+    subgraph S_INPUT ["1. Entrada (Input)"]
+        RawImage["Imagem Original de Alta Resolução (1200 DPI)<br><b>carvalho-do-cerrado (Roupala Montana).png</b>"]:::inputStyle
+        BatchInput["Contrato de Entrada (Pydantic V2)<br><b>BatchExecutionInput / PageImageInput</b>"]:::inputStyle
+        RawImage --> BatchInput
+    end
+
+    subgraph S_SANITY ["2. Sanitização Estrita de Nomenclatura"]
+        RawText["Nomenclatura Bruta:<br><i>'carvalho-do-cerrado (Roupala Montana)'</i>"]:::sanitizeStyle
+        Sanitizer["<b>sanitize_nomenclature()</b><br>• Normalização Unicode NFKD (remove acentos)<br>• Somente lowercase [a-z]<br>• Underscore (_) como separador de palavras<br>• Remove números e símbolos"]:::sanitizeStyle
+        CleanName["Nomenclatura Sanitizada:<br><b>carvalho_do_cerrado_roupala_montana</b>"]:::sanitizeStyle
+        RawText --> Sanitizer --> CleanName
+    end
+
+    subgraph S_CORE ["3. Pipeline Central (ImageJob)"]
+        Ingest["<b>IngestionService</b><br>Parse e Validação OpenCV"]:::coreStyle
+        Extractor["<b>MapExtractorService</b><br>Detecção RDP e Crop Bounding Box"]:::coreStyle
+        Georef["<b>GeoreferencingService</b><br>Transformação Polinomial com GCPs (EPSG:4326)"]:::coreStyle
+        Occurrences["<b>OccurrenceExtractionService</b><br>Detecção Morfológica de Nós + Buffer (100 km)"]:::coreStyle
+
+        Ingest --> Extractor --> Georef --> Occurrences
+    end
+
+    subgraph S_OUTPUT_UNIT ["4. Saída Unitária GIS"]
+        JobOutput["Contrato de Saída do Job:<br><b>JobExecutionOutput</b>"]:::outputStyle
+        GpkgFile["GeoPackage Individual:<br><b>carvalho_do_cerrado_roupala_montana_acc_0_95.gpkg</b>"]:::outputStyle
+        GeoJsonFile["GeoJSON Individual:<br><b>carvalho_do_cerrado_roupala_montana_acc_0_95.geojson</b>"]:::outputStyle
+        
+        JobOutput --> GpkgFile
+        JobOutput --> GeoJsonFile
+    end
+
+    subgraph S_CONSOLIDATION ["5. Consolidação Florestal por Volume"]
+        Consolidator["<b>VolumeConsolidationService</b><br>Mesclagem espacial de todos os mapas do Volume"]:::consolidatedStyle
+        ConsolidatedOutput["Contrato de Consolidação:<br><b>ConsolidatedVolumeOutput</b>"]:::consolidatedStyle
+        MasterGpkg["GeoPackage Master do Livro:<br><b>vol_1_consolidated.gpkg</b><br><i>Coluna species_database_source sanitizada + colunas botânicas</i>"]:::consolidatedStyle
+
+        Consolidator --> ConsolidatedOutput --> MasterGpkg
+    end
+
+    BatchInput --> Ingest
+    CleanName -. Injeta nomenclatura sanitizada .-> Ingest
+    CleanName -. Nomenclatura no artefato .-> JobOutput
+    Occurrences --> JobOutput
+    GpkgFile --> Consolidator
+```
+
+### Rastreamento Passo a Passo do Exemplo
+
+| Etapa | Artefato / Dado de Entrada | Operação Realizada | Dado / Artefato de Saída |
+| :--- | :--- | :--- | :--- |
+| **1. Input** | `carvalho-do-cerrado (Roupala Montana).png` | Ingestão e validação via schema `PageImageInput` | Objeto `PageImage` com matriz OpenCV em memória |
+| **2. Sanitização** | `"carvalho-do-cerrado (Roupala Montana)"` | `sanitize_nomenclature()`: remoção de acentos (`ç`, `ã`), pontuações e parênteses, conversão para minúsculas e espaços/hífens para `_` | `"carvalho_do_cerrado_roupala_montana"` |
+| **3. Visão & Georef** | Imagem da página e arquivo `bases/gcps/vol_1.points` | Isolamento do mapa (RDP) e reprojeção polinomial para `EPSG:4326` | Raster corrigido com `confidence_accuracy: 0.95` |
+| **4. Ocorrências** | Raster georreferenciado | Identificação de pontos de ocorrência botânica e aplicação de buffer circular ($100\text{ km}$) | Lista de feições com centróides $(lat, lon)$ e polígonos de influência |
+| **5. Saída Unitária** | Feições + Nomenclatura sanitizada | Exportação vetorial via `ExportGisService` validada por `JobExecutionOutput` | • `carvalho_do_cerrado_roupala_montana_acc_0_95.gpkg`<br>• `carvalho_do_cerrado_roupala_montana_acc_0_95.geojson` |
+| **6. Consolidação** | Mini-datasets de todas as espécies do Volume 1 | Fusão das geometrias via `VolumeConsolidationService` e aplicação do schema botânico | `vol_1_consolidated.gpkg` com coluna `species_database_source = "carvalho_do_cerrado_roupala_montana"` |
+
+---
+
+## 📋 Schemas de Validação de Entrada e Saída
+
+O diretório [`src/schemas`](file://src/schemas) define contratos formais de dados para que sistemas externos possam integrar e consumir o pipeline com segurança de tipos:
+
+* **Schemas Pydantic V2**:
+  * `BatchExecutionInput` e `PageImageInput`: validação rigorosa dos parâmetros de entrada.
+  * `JobExecutionOutput` e `ConsolidatedVolumeOutput`: formato de saída das etapas de exportação.
+  * `OccurrenceRecordOutput`: estrutura tabular das ocorrências com atributos botânicos.
+* **JSON Schemas Prontos para Interoperabilidade** ([`src/schemas/json_schemas`](file://src/schemas/json_schemas)):
+  * Especificações no padrão **JSON Schema Draft 2020-12** geradas para consumo direto por serviços externos (Node.js, Go, Java, Web Frontends):
+    * `batch_input_schema.json`
+    * `single_image_input_schema.json`
+    * `page_image_input_schema.json`
+    * `job_output_schema.json`
+    * `occurrence_record_schema.json`
+    * `consolidated_volume_schema.json`
+    * `batch_execution_summary_schema.json`
+
+Para regenerar ou atualizar as especificações JSON Schema:
+```bash
+uv run python -m src.schemas.export_json_schemas
+```
+
+---
+
+
+
 ## 🛠️ Requisitos de Instalação
 
 ### 1. Dependências do Sistema (Linux)
@@ -140,20 +242,76 @@ Exemplo de renomeação:
 
 ---
 
-#### Passo 5: Execução do Pipeline Central Batch
+#### Passo 5: Execução do Pipeline Central Batch (Exemplo Real com o Volume 5)
 
-Com as imagens em alta resolução preparadas e devidamente renomeadas, execute o pipeline indicando o diretório de imagens.
+Com as imagens em alta resolução preparadas e renomeadas, execute o pipeline indicando o diretório de imagens. 
 
 > [!IMPORTANT]
-> Certifique-se de que o caminho ou nome da pasta contenha o identificador do volume (`vol_1`, `vol_2`, `vol_3`, `vol_4` ou `vol_5`) para que o sistema carregue automaticamente os Ground Control Points (GCPs) adequados em `bases/gcps/` e consolide os metadados taxonômicos:
+> O identificador do volume (`vol_1`, `vol_2`, `vol_3`, `vol_4` ou `vol_5`) contido no caminho ou nome dos arquivos é detectado automaticamente para:
+> 1. Carregar os Ground Control Points (GCPs) correspondentes em `bases/gcps/vol_5.points`.
+> 2. Compilar os dados no GeoPackage consolidado final do volume (`vol_5_consolidated.gpkg`).
+
+##### Comando Completo com Todos os Parâmetros:
 
 ```bash
-uv run start-pipeline --dir "/caminho/para/vol_5/pngs_1200dpi" --radius 100
+uv run python src/main.py \
+  --dir "especies-arboreas/5" \
+  --radius 100 \
+  --crs "EPSG:4326"
 ```
 
-- `--dir`: **(Obrigatório)** O diretório onde residem as imagens fonte. As bases processadas terminarão numa sub-pasta `/processed`.
-- `--radius`: Tamanho do buffer da área de influência ecológica da espécie (km) para posterior análise no QGIS. Padrão: 100.
-- `--crs`: Projeção cartográfica de destino. Padrão: `"EPSG:4326"`.
+##### Detalhamento dos Parâmetros e Comentários:
+
+* `--dir "especies-arboreas/5"` **(Obrigatório)**:
+  * Caminho para a pasta que contém as imagens de páginas de mapas extraídas do Volume 5 (`.png` a 1200 DPI).
+  * O sistema cria automaticamente uma subpasta `processed/` dentro deste diretório para armazenar todas as saídas.
+* `--radius 100` **(Opcional - Padrão via `.ENV` ou `100.0`)**:
+  * Raio em quilômetros ($100\text{ km}$) para a geração do buffer poligonal de influência biogeográfica ao redor de cada ponto detectado.
+  * Pode ser ajustado conforme a densidade ecológica do estudo (ex: `--radius 50` para $50\text{ km}$ ou `--radius 200` para biomas mais amplos).
+* `--crs "EPSG:4326"` **(Opcional - Padrão via `.ENV` ou `"EPSG:4326"`)**:
+  * Sistema de Referência de Coordenadas cartográfico de saída (WGS 84 em coordenadas geográficas decimais `Latitude/Longitude`).
+  * Assegura compatibilidade direta com o QGIS, ArcGIS e padrões GeoJSON/GeoPackage da OGC.
+
+---
+
+##### Exemplo de Log de Execução no Terminal:
+
+```text
+[INFO] FloraBatch - Iniciando processamento na raiz especies-arboreas/5 com Raio=100.0 e CRS=EPSG:4326
+[INFO] FloraBatch - Iniciando lote de extracao na pasta: especies-arboreas/5
+[INFO] FloraBatch - Iniciando processamento em pool paralelo com 8 threads...
+[INFO] FloraBatch - [Enfileirando] pau-d’arco-amarelo (Handroanthus serratifolius)_vol_5.png...
+[INFO] FloraBatch - [Enfileirando] sangra-d’água (Croton urucurana)_vol_5.png...
+[INFO] FloraBatch - [Enfileirando] castanha-da-amazônia (Bertholletia excelsa)_vol_5.png...
+...
+[INFO] FloraBatch -   -> SUCESSO: pau-d’arco-amarelo exportada (pau_d_arco_amarelo_handroanthus_serratifolius_vol_acc_0_98.gpkg).
+[INFO] FloraBatch -   -> SUCESSO: sangra-d’água exportada (sangra_d_agua_croton_urucurana_vol_acc_0_97.gpkg).
+[INFO] FloraBatch - Lote finalizado.
+[INFO] FloraBatch - Etapa primaria terminada. Convocando servico de consolidação de metadados botânicos...
+[INFO] FloraBatch - Mesclando geometrias do bloco: vol_5...
+[INFO] FloraBatch - Sucesso: vol_5_consolidated.gpkg salvo com 412 ocorrências.
+[INFO] FloraBatch - Batch CLI Finalizada totalmente.
+```
+
+##### Artefatos Gerados em `especies-arboreas/5/processed/`:
+
+Após o término da execução, o diretório de saída conterá:
+
+```text
+especies-arboreas/5/processed/
+├── # 1. Arquivos Unitários GIS por Espécie (com nomenclatura estritamente sanitizada):
+├── pau_d_arco_amarelo_handroanthus_serratifolius_vol_acc_0_98.gpkg
+├── pau_d_arco_amarelo_handroanthus_serratifolius_vol_acc_0_98.geojson
+├── sangra_d_agua_croton_urucurana_vol_acc_0_97.gpkg
+├── sangra_d_agua_croton_urucurana_vol_acc_0_97.geojson
+├── castanha_da_amazonia_bertholletia_excelsa_vol_acc_0_96.gpkg
+├── castanha_da_amazonia_bertholletia_excelsa_vol_acc_0_96.geojson
+├── ...
+│
+└── # 2. Dataset Master Consolidado do Volume 5 (com tabela botânica e coluna species_database_source):
+    └── vol_5_consolidated.gpkg
+```
+
 
 ### Modo Inspeção (Visual Debug Pipeline)
 

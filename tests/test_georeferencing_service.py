@@ -54,3 +54,17 @@ def test_georef_handles_failed_computation():
     res_job = service.process(job)
     assert res_job.status == JobStatus.FAILED
     assert "Incapaz de achar GCPs" in res_job.errors[0]
+
+def test_georef_detects_volume_from_filepath():
+    # Caso do murici no volume 3 sem o sufixo no filename
+    service = GeoreferencingService()
+    vol_key = service._get_vol_key(
+        "especies-arboreas/3/murici_byrsonima_sericea_pag_001.png",
+        "murici_byrsonima_sericea_pag_001.png"
+    )
+    assert vol_key == "vol_3"
+
+    # Caso com default_volume injetado pelo main CLI
+    service_with_hint = GeoreferencingService(default_volume="vol_5")
+    vol_key_hint = service_with_hint._get_vol_key("imagem_sem_pista.png")
+    assert vol_key_hint == "vol_5"

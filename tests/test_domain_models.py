@@ -76,3 +76,25 @@ def test_image_job_transitions():
     assert job.status == JobStatus.FAILED
     assert len(job.errors) == 1
     assert job.errors[0] == "Test error"
+
+def test_page_image_sanitized_nomenclature():
+    # Passando explicitamente nomenclatura com caracteres especiais e acentos
+    page = PageImage(
+        filepath="/path/img.png",
+        filename="img.png",
+        image_matrix=[],
+        species_nomenclature="Carvalho-do-Cerrado (Roupala montana)"
+    )
+    assert page.species_nomenclature == "carvalho_do_cerrado_roupala_montana"
+    assert page.sanitized_nomenclature == "carvalho_do_cerrado_roupala_montana"
+
+    # Fallback para o filename quando ausente
+    page_fallback = PageImage(
+        filepath="/path/095_Gonçalo-Alves (Astronium fraxinifolium).png",
+        filename="095_Gonçalo-Alves (Astronium fraxinifolium).png",
+        image_matrix=[]
+    )
+    assert page_fallback.sanitized_nomenclature == "goncalo_alves_astronium_fraxinifolium"
+
+    job = ImageJob(page=page_fallback)
+    assert job.nomenclature == "goncalo_alves_astronium_fraxinifolium"

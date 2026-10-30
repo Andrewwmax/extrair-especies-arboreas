@@ -54,12 +54,55 @@ def test_consolidation_service_merges_and_applies_schema(tmp_path: Path):
     assert "porte_e_altura" in result_v1.columns
     assert "contem_bifurcacao_altura" in result_v1.columns
     
-    # Check typing and tracking
+    # Check typing and tracking com nomenclatura sanitizada (somente letras minúsculas e underscore)
     sources = result_v1["species_database_source"].tolist()
-    assert "ipê_roxo_vol_1" in sources
-    assert "pau_brasil_vol_1" in sources
+    assert "ipe_roxo_vol" in sources
+    assert "pau_brasil_vol" in sources
 
 def test_consolidation_service_ignores_empty_dir(tmp_path: Path):
     service = VolumeConsolidationService(output_dir=str(tmp_path))
     # Should not crash
     service.process()
+
+def test_consolidation_detects_volume_from_folder_structure(tmp_path: Path):
+    # Simula a estrutura exata do Volume 3 com o murici
+    v3_dir = tmp_path / "especies-arboreas" / "3" / "processed"
+    v3_dir.mkdir(parents=True)
+    
+    gdf_murici = gpd.GeoDataFrame({
+        "id": [0, 1],
+        "geometry": [Point(-43.5, -20.2), Point(-44.1, -19.8)],
+        "center_lat": [-20.2, -19.8],
+        "center_lon": [-43.5, -44.1]
+    }, crs="EPSG:4326")
+    gdf_murici.to_file(v3_dir / "murici_byrsonima_sericea_pag_acc_0_99.gpkg", driver="GPKG")
+    
+    service = VolumeConsolidationService(output_dir=str(v3_dir))
+    service.process()
+    
+    expected_v3 = v3_dir / "vol_3_consolidated.gpkg"
+    assert expected_v3.exists()
+    assert not (v3_dir / "vol_1_consolidated.gpkg").exists()
+    
+    res = gpd.read_file(expected_v3)
+    assert len(res) == 2
+    assert res["species_database_source"].iloc[0] == "murici_byrsonima_sericea_pag"
+
+def test_consolidation_with_explicit_volume_hint(tmp_path: Path):
+    # Diretório neutro, mas com volume_hint explícito "vol_5"
+    neutral_dir = tmp_path / "custom_output"
+    neutral_dir.mkdir()
+    
+    gdf_sp = gpd.GeoDataFrame({
+        "id": [0],
+        "geometry": [Point(-45.0, -22.0)],
+        "center_lat": [-22.0],
+        "center_lon": [-45.0]
+    }, crs="EPSG:4326")
+    gdf_sp.to_file(neutral_dir / "castanha_da_amazonia_acc_0_96.gpkg", driver="GPKG")
+    
+    service = VolumeConsolidationService(output_dir=str(neutral_dir), volume_hint="vol_5")
+    service.process()
+    
+    assert (neutral_dir / "vol_5_consolidated.gpkg").exists()
+    assert not (neutral_dir / "vol_1_consolidated.gpkg").exists()

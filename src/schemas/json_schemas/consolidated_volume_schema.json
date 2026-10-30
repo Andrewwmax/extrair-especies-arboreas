@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "description": "Schema de saída da consolidação de múltiplos mapas em um único dataset de volume.",
+  "properties": {
+    "volume_key": {
+      "description": "Identificador do volume (ex: 'vol_1', 'vol_2').",
+      "title": "Volume Key",
+      "type": "string"
+    },
+    "consolidated_gpkg_path": {
+      "description": "Caminho do arquivo GeoPackage consolidado.",
+      "title": "Consolidated Gpkg Path",
+      "type": "string"
+    },
+    "total_occurrences": {
+      "description": "Total de pontos compilados no volume.",
+      "minimum": 0,
+      "title": "Total Occurrences",
+      "type": "integer"
+    },
+    "species_database_sources": {
+      "description": "Lista de nomenclaturas de espécies incluídas no volume consolidado.",
+      "items": {
+        "description": "Nomenclatura sanitizada contendo exclusivamente letras minúsculas (a-z) e underscores (_).",
+        "examples": [
+          "carvalho_do_cerrado_roupala_montana",
+          "ipe_roxo"
+        ],
+        "type": "string"
+      },
+      "title": "Species Database Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "volume_key",
+    "consolidated_gpkg_path",
+    "total_occurrences"
+  ],
+  "title": "ConsolidatedVolumeOutput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

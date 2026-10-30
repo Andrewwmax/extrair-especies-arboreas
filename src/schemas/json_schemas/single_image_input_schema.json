@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "description": "Schema de entrada para requisição de processamento sob demanda de uma única imagem (ex: chamada via API REST).",
+  "properties": {
+    "image_path": {
+      "description": "Caminho absoluto ou relativo da imagem.",
+      "title": "Image Path",
+      "type": "string"
+    },
+    "filename": {
+      "description": "Nome identificador do arquivo.",
+      "title": "Filename",
+      "type": "string"
+    },
+    "species_nomenclature": {
+      "anyOf": [
+        {
+          "description": "Nomenclatura sanitizada contendo exclusivamente letras minúsculas (a-z) e underscores (_).",
+          "examples": [
+            "carvalho_do_cerrado_roupala_montana",
+            "ipe_roxo"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Nomenclatura da espécie botânica associada ao mapa (sanitizada).",
+      "title": "Species Nomenclature"
+    },
+    "buffer_radius_km": {
+      "default": 0.1,
+      "description": "Raio em km para o buffer geográfico.",
+      "exclusiveMinimum": 0.0,
+      "title": "Buffer Radius Km",
+      "type": "number"
+    },
+    "crs_projection": {
+      "default": "EPSG:4326",
+      "description": "Projeção cartográfica.",
+      "pattern": "^EPSG:\\d+$",
+      "title": "Crs Projection",
+      "type": "string"
+    }
+  },
+  "required": [
+    "image_path",
+    "filename"
+  ],
+  "title": "SingleImageJobInput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

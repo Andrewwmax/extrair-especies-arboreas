@@ -12,3 +12,4 @@ especies-arboreas/
 # Virtual environments
 .venv
 .env
+bases/debug_ocurrences/

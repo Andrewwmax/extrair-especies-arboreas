@@ -10,6 +10,7 @@ import re
 import sys
 from pathlib import Path
 import pdfplumber
+from src.schemas.sanitizer import sanitize_nomenclature
 
 
 def setup_logging(level: str) -> None:
@@ -70,17 +71,13 @@ def find_species_name(text: str) -> str | None:
 
 
 def sanitize_filename(name: str) -> str:
-    """Remove caracteres inválidos para nome de arquivo."""
-    # Remove caracteres problemáticos para sistemas de arquivos
-    invalid_chars = '<>:"/\\|?*'
-    for char in invalid_chars:
-        name = name.replace(char, "")
-
-    # Limita tamanho do nome
-    if len(name) > 200:
-        name = name[:200]
-
-    return name.strip()
+    """Sanitiza o nome da espécie para aceitar exclusivamente letras minúsculas e underscore."""
+    sanitized = sanitize_nomenclature(name)
+    if not sanitized:
+        return "especie_desconhecida"
+    if len(sanitized) > 200:
+        sanitized = sanitized[:200].rstrip("_")
+    return sanitized
 
 
 def find_pair_file(pdf_path: Path) -> Path | None:
@@ -210,7 +207,9 @@ def main():
 
     png_path = Path(args.png_dir) if args.png_dir else None
     if png_path and not png_path.is_dir():
-        logging.error(f"O caminho especificado para PNGs não é um diretório: {png_path}")
+        logging.error(
+            f"O caminho especificado para PNGs não é um diretório: {png_path}"
+        )
         sys.exit(1)
 
     pdf_files = list(input_path.glob("*.pdf"))

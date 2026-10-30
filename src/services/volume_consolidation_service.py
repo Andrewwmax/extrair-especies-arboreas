@@ -1,14 +1,18 @@
 import logging
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Any, Optional
 import pandas as pd
 import geopandas as gpd
+
+from src.schemas.sanitizer import sanitize_nomenclature
+from src.core.volume_detector import resolve_volume_key
 
 logger = logging.getLogger("FloraBatch")
 
 class VolumeConsolidationService:
-    def __init__(self, output_dir: str):
+    def __init__(self, output_dir: str, volume_hint: Optional[str] = None):
         self.output_dir = Path(output_dir)
+        self.default_volume = resolve_volume_key(volume_hint, self.output_dir)
 
     def process(self):
         if not self.output_dir.exists():
@@ -32,7 +36,7 @@ class VolumeConsolidationService:
             if "consolidated" in filename:
                 continue
                 
-            vol_key = self._get_vol_key(filename.lower())
+            vol_key = self._get_vol_key(file_path)
             
             # Recuperar Nome da Espécie/Base
             species_db_source = filename.split("_acc_")[0] if "_acc_" in filename else filename.replace(".gpkg", "")
@@ -42,8 +46,8 @@ class VolumeConsolidationService:
                 if gdf.empty:
                     continue
                     
-                # Adiciona a coluna rastreável de onde aquela geometria veio
-                gdf["species_database_source"] = species_db_source
+                # Adiciona a coluna rastreável de onde aquela geometria veio com nomenclatura sanitizada
+                gdf["species_database_source"] = sanitize_nomenclature(species_db_source)
                 
                 if vol_key not in volume_groups:
                     volume_groups[vol_key] = []
@@ -74,10 +78,8 @@ class VolumeConsolidationService:
             except Exception as e:
                 logger.error(f"Falha na exportação do consolidado final {vol_key}: {e}")
 
-    def _get_vol_key(self, filename_lower: str) -> str:
-        for k in ["vol_2", "vol_3", "vol_4", "vol_5"]:
-            if k in filename_lower: return k
-        return "vol_1"
+    def _get_vol_key(self, path_or_name: Any) -> str:
+        return resolve_volume_key(path_or_name, getattr(path_or_name, "name", None), self.default_volume)
 
     def _apply_forest_schema(self, gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
         schema_columns = [

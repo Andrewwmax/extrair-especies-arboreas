@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "Schema de validação para uma imagem individual de página a ser processada.",
+  "properties": {
+    "filepath": {
+      "description": "Caminho completo para o arquivo da imagem.",
+      "title": "Filepath",
+      "type": "string"
+    },
+    "filename": {
+      "description": "Nome do arquivo com extensão.",
+      "title": "Filename",
+      "type": "string"
+    },
+    "species_nomenclature": {
+      "anyOf": [
+        {
+          "description": "Nomenclatura sanitizada contendo exclusivamente letras minúsculas (a-z) e underscores (_).",
+          "examples": [
+            "carvalho_do_cerrado_roupala_montana",
+            "ipe_roxo"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Nomenclatura botânica sanitizada (opcional, inferida do nome do arquivo se ausente).",
+      "title": "Species Nomenclature"
+    }
+  },
+  "required": [
+    "filepath",
+    "filename"
+  ],
+  "title": "PageImageInput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -32,8 +32,8 @@ class ExportGisService:
                 
             gdf = gpd.GeoDataFrame(records, crs=job.georef_extent.crs_projection)
             
-            # Format filename
-            base_name = Path(job.page.filename).stem
+            # Format filename using sanitized nomenclature (lowercase letters + underscore)
+            base_name = job.page.sanitized_nomenclature
             acc = str(round(job.georef_extent.confidence_accuracy, 2)).replace(".", "_")
             out_filename = f"{base_name}_acc_{acc}"
             
