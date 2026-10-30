@@ -13,3 +13,4 @@ especies-arboreas/
 .venv
 .env
 bases/debug_ocurrences/
+*.log
